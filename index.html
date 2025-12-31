@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biology Quiz Adventure</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+      25% { transform: translateY(-20px) translateX(10px) rotate(5deg); }
+      50% { transform: translateY(-10px) translateX(-10px) rotate(-5deg); }
+      75% { transform: translateY(-25px) translateX(5px) rotate(3deg); }
+    }
+    
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes celebration {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-200px) rotate(360deg); opacity: 0; }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .floating-cell {
+      position: absolute;
+      font-size: 24px;
+      animation: float 8s ease-in-out infinite;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+    
+    .quiz-card {
+      animation: fadeInScale 0.4s ease-out;
+    }
+    
+    .celebration-leaf {
+      position: absolute;
+      font-size: 32px;
+      animation: celebration 3s ease-out forwards;
+      pointer-events: none;
+    }
+    
+    .option-button {
+      transition: all 0.2s ease;
+    }
+    
+    .option-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+    
+    .option-button.correct {
+      animation: pulse 0.5s ease;
+    }
+    
+    .progress-plant {
+      font-size: 48px;
+      transition: all 0.5s ease;
+      display: inline-block;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto"></div>
+  <script>
+    const defaultConfig = {
+      background_color: "#e8f5e9",
+      card_color: "#ffffff",
+      primary_button_color: "#4caf50",
+      text_color: "#2e7d32",
+      accent_color: "#81c784",
+      font_family: "Arial",
+      font_size: 16,
+      quiz_title: "🔬 Biology Quiz Adventure 🧬",
+      welcome_message: "Test your knowledge of cells, plants, and animals!",
+      completion_message: "Congratulations, Junior Biologist!"
+    };
+
+    const questions = [
+      // Easy Level
+      {
+        difficulty: "Easy",
+        emoji: "🦠",
+        question: "What is the basic unit of life?",
+        options: ["Cell", "Atom", "Molecule", "Tissue"],
+        correct: 0
+      },
+      {
+        difficulty: "Easy",
+        emoji: "🌱",
+        question: "What process do plants use to make food?",
+        options: ["Respiration", "Digestion", "Photosynthesis", "Absorption"],
+        correct: 2
+      },
+      {
+        difficulty: "Easy",
+        emoji: "🦴",
+        question: "Which of these animals is a mammal?",
+        options: ["Shark", "Eagle", "Dolphin", "Frog"],
+        correct: 2
+      },
+      // Medium Level
+      {
+        difficulty: "Medium",
+        emoji: "🧫",
+        question: "Which organelle is known as the powerhouse of the cell?",
+        options: ["Nucleus", "Mitochondria", "Ribosome", "Chloroplast"],
+        correct: 1
+      },
+      {
+        difficulty: "Medium",
+        emoji: "🌿",
+        question: "What gas do plants take in during photosynthesis?",
+        options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"],
+        correct: 2
+      },
+      {
+        difficulty: "Medium",
+        emoji: "🐸",
+        question: "Animals that can live both on land and in water are called:",
+        options: ["Reptiles", "Amphibians", "Mammals", "Fish"],
+        correct: 1
+      },
+      // Hard Level
+      {
+        difficulty: "Hard",
+        emoji: "🧬",
+        question: "What does DNA stand for?",
+        options: ["Deoxyribonucleic Acid", "Dynamic Nuclear Acid", "Deoxyribose Nitrogen Acid", "Double Nucleic Acid"],
+        correct: 0
+      },
+      {
+        difficulty: "Hard",
+        emoji: "🌳",
+        question: "In which part of the plant cell does photosynthesis occur?",
+        options: ["Nucleus", "Cell Wall", "Chloroplast", "Vacuole"],
+        correct: 2
+      },
+      {
+        difficulty: "Hard",
+        emoji: "🦅",
+        question: "Which classification level is most specific?",
+        options: ["Kingdom", "Phylum", "Genus", "Species"],
+        correct: 3
+      }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+
+    function createFloatingCells() {
+      const container = document.getElementById('app');
+      const cells = ['🦠', '🔬', '🧫'];
+      
+      for (let i = 0; i < 8; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'floating-cell';
+        cell.textContent = cells[Math.floor(Math.random() * cells.length)];
+        cell.style.left = `${Math.random() * 100}%`;
+        cell.style.top = `${Math.random() * 100}%`;
+        cell.style.animationDelay = `${Math.random() * 5}s`;
+        cell.style.animationDuration = `${6 + Math.random() * 4}s`;
+        container.appendChild(cell);
+      }
+    }
+
+    function getPlantStage(score, total) {
+      const percentage = (score / total) * 100;
+      if (percentage >= 75) return "🌳";
+      if (percentage >= 40) return "🌿";
+      return "🌱";
+    }
+
+    function createCelebration() {
+      const container = document.getElementById('app');
+      for (let i = 0; i < 20; i++) {
+        setTimeout(() => {
+          const leaf = document.createElement('div');
+          leaf.className = 'celebration-leaf';
+          leaf.textContent = '🍃';
+          leaf.style.left = `${Math.random() * 100}%`;
+          leaf.style.top = '100%';
+          leaf.style.animationDelay = `${Math.random() * 0.5}s`;
+          container.appendChild(leaf);
+          
+          setTimeout(() => leaf.remove(), 3500);
+        }, i * 100);
+      }
+    }
+
+    function renderWelcome() {
+      const config = window.elementSdk.config;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'sans-serif';
+      
+      return `
+        <div class="quiz-card max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8 text-center">
+          <div class="text-6xl mb-6">🔬🧬🌱</div>
+          <h1 class="text-4xl font-bold mb-4" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 2}px; color: ${config.text_color || defaultConfig.text_color};">
+            ${config.quiz_title || defaultConfig.quiz_title}
+          </h1>
+          <p class="text-xl mb-8" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.25}px; color: ${config.text_color || defaultConfig.text_color};">
+            ${config.welcome_message || defaultConfig.welcome_message}
+          </p>
+          
+          <div class="mb-8 p-6 rounded-2xl" style="background: ${config.accent_color || defaultConfig.accent_color}20;">
+            <p class="font-semibold mb-3" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.1}px; color: ${config.text_color || defaultConfig.text_color};">
+              📊 Quiz Structure:
+            </p>
+            <div class="space-y-2" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize}px; color: ${config.text_color || defaultConfig.text_color};">
+              <div>🟢 Easy: 3 questions</div>
+              <div>🟡 Medium: 3 questions</div>
+              <div>🔴 Hard: 3 questions</div>
+            </div>
+          </div>
+          
+          <button onclick="startQuiz()" class="option-button px-8 py-4 rounded-xl font-bold text-xl shadow-lg text-white" style="background: ${config.primary_button_color || defaultConfig.primary_button_color}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.25}px;">
+            🚀 Start Quiz
+          </button>
+        </div>
+      `;
+    }
+
+    function renderQuestion() {
+      const config = window.elementSdk.config;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'sans-serif';
+      const q = questions[currentQuestion];
+      const plant = getPlantStage(score, questions.length);
+      const difficultyColor = q.difficulty === "Easy" ? "#4caf50" : q.difficulty === "Medium" ? "#ff9800" : "#f44336";
+      
+      return `
+        <div class="quiz-card max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8">
+          <div class="flex justify-between items-center mb-6">
+            <div class="text-sm font-semibold px-4 py-2 rounded-full text-white" style="background: ${difficultyColor}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 0.875}px;">
+              ${q.difficulty}
+            </div>
+            <div style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize}px; color: ${config.text_color || defaultConfig.text_color};">
+              Question ${currentQuestion + 1}/${questions.length}
+            </div>
+          </div>
+          
+          <div class="text-center mb-6">
+            <div class="progress-plant">${plant}</div>
+            <div class="text-sm mt-2" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 0.875}px; color: ${config.text_color || defaultConfig.text_color};">
+              Score: ${score}/${questions.length}
+            </div>
+          </div>
+          
+          <div class="text-center mb-8">
+            <div class="text-5xl mb-4">${q.emoji}</div>
+            <h2 class="text-2xl font-bold" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.5}px; color: ${config.text_color || defaultConfig.text_color};">
+              ${q.question}
+            </h2>
+          </div>
+          
+          <div class="space-y-3">
+            ${q.options.map((option, index) => `
+              <button 
+                onclick="selectAnswer(${index})" 
+                id="option-${index}"
+                class="option-button w-full text-left px-6 py-4 rounded-xl font-semibold shadow-md transition-all"
+                style="background: ${config.card_color || defaultConfig.card_color}; border: 2px solid ${config.accent_color || defaultConfig.accent_color}; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.1}px;"
+              >
+                ${String.fromCharCode(65 + index)}. ${option}
+              </button>
+            `).join('')}
+          </div>
+          
+          <div id="feedback" class="mt-6 text-center font-semibold text-lg" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.125}px;"></div>
+          
+          <button 
+            onclick="nextQuestion()" 
+            id="next-btn"
+            class="option-button w-full mt-6 px-6 py-4 rounded-xl font-bold shadow-lg text-white hidden"
+            style="background: ${config.primary_button_color || defaultConfig.primary_button_color}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.1}px;"
+          >
+            ${currentQuestion < questions.length - 1 ? '➡️ Next Question' : '🎉 See Results'}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      const config = window.elementSdk.config;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'sans-serif';
+      const percentage = Math.round((score / questions.length) * 100);
+      const plant = getPlantStage(score, questions.length);
+      let message = "";
+      
+      if (percentage >= 80) {
+        message = "Outstanding! You're a true biology expert! 🌟";
+      } else if (percentage >= 60) {
+        message = "Great job! You have a solid understanding! 👍";
+      } else {
+        message = "Good effort! Keep studying and try again! 💪";
+      }
+      
+      return `
+        <div class="quiz-card max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8 text-center">
+          <div class="text-7xl mb-6">${plant}</div>
+          <h1 class="text-4xl font-bold mb-4" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 2}px; color: ${config.text_color || defaultConfig.text_color};">
+            ${config.completion_message || defaultConfig.completion_message}
+          </h1>
+          
+          <div class="my-8 p-8 rounded-2xl" style="background: ${config.accent_color || defaultConfig.accent_color}30;">
+            <div class="text-6xl font-bold mb-2" style="color: ${config.primary_button_color || defaultConfig.primary_button_color}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 3.75}px;">
+              ${percentage}%
+            </div>
+            <div class="text-xl" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.25}px; color: ${config.text_color || defaultConfig.text_color};">
+              ${score} out of ${questions.length} correct
+            </div>
+          </div>
+          
+          <div class="mb-8 p-6 rounded-2xl border-4" style="border-color: ${config.primary_button_color || defaultConfig.primary_button_color}; background: ${config.card_color || defaultConfig.card_color};">
+            <div class="text-4xl mb-3">🔬🧪🧬</div>
+            <div class="text-2xl font-bold mb-2" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.5}px; color: ${config.text_color || defaultConfig.text_color};">
+              Junior Biologist
+            </div>
+            <div class="text-lg" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.125}px; color: ${config.text_color || defaultConfig.text_color};">
+              Certificate of Achievement
+            </div>
+          </div>
+          
+          <p class="text-xl mb-8" style="font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.25}px; color: ${config.text_color || defaultConfig.text_color};">
+            ${message}
+          </p>
+          
+          <button onclick="restartQuiz()" class="option-button px-8 py-4 rounded-xl font-bold shadow-lg text-white" style="background: ${config.primary_button_color || defaultConfig.primary_button_color}; font-family: ${customFont}, ${baseFontStack}; font-size: ${baseSize * 1.1}px;">
+            🔄 Take Quiz Again
+          </button>
+        </div>
+      `;
+    }
+
+    function render() {
+      const config = window.elementSdk.config;
+      const app = document.getElementById('app');
+      
+      let content = '';
+      if (currentQuestion === -1) {
+        content = renderWelcome();
+      } else if (currentQuestion < questions.length) {
+        content = renderQuestion();
+      } else {
+        content = renderResults();
+        setTimeout(createCelebration, 300);
+      }
+      
+      app.innerHTML = `
+        <div class="min-h-full w-full flex items-center justify-center p-6" style="background: ${config.background_color || defaultConfig.background_color};">
+          ${content}
+        </div>
+      `;
+    }
+
+    function startQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      answered = false;
+      render();
+    }
+
+    function selectAnswer(index) {
+      if (answered) return;
+      answered = true;
+      
+      const q = questions[currentQuestion];
+      const isCorrect = index === q.correct;
+      const selectedBtn = document.getElementById(`option-${index}`);
+      const correctBtn = document.getElementById(`option-${q.correct}`);
+      const feedback = document.getElementById('feedback');
+      const config = window.elementSdk.config;
+      
+      if (isCorrect) {
+        score++;
+        selectedBtn.style.background = '#4caf50';
+        selectedBtn.style.borderColor = '#4caf50';
+        selectedBtn.style.color = 'white';
+        selectedBtn.classList.add('correct');
+        feedback.textContent = '✅ Correct! Great job!';
+        feedback.style.color = '#4caf50';
+      } else {
+        selectedBtn.style.background = '#f44336';
+        selectedBtn.style.borderColor = '#f44336';
+        selectedBtn.style.color = 'white';
+        correctBtn.style.background = '#4caf50';
+        correctBtn.style.borderColor = '#4caf50';
+        correctBtn.style.color = 'white';
+        correctBtn.classList.add('correct');
+        feedback.textContent = '❌ Not quite. The correct answer is highlighted.';
+        feedback.style.color = '#f44336';
+      }
+      
+      // Disable all buttons
+      for (let i = 0; i < q.options.length; i++) {
+        document.getElementById(`option-${i}`).disabled = true;
+      }
+      
+      document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      answered = false;
+      currentQuestion++;
+      render();
+    }
+
+    function restartQuiz() {
+      currentQuestion = -1;
+      score = 0;
+      answered = false;
+      render();
+    }
+
+    async function onConfigChange(config) {
+      render();
+    }
+
+    const capabilities = {
+      recolorables: [
+        {
+          get: () => window.elementSdk.config.background_color || defaultConfig.background_color,
+          set: (value) => {
+            window.elementSdk.config.background_color = value;
+            window.elementSdk.setConfig({ background_color: value });
+          }
+        },
+        {
+          get: () => window.elementSdk.config.card_color || defaultConfig.card_color,
+          set: (value) => {
+            window.elementSdk.config.card_color = value;
+            window.elementSdk.setConfig({ card_color: value });
+          }
+        },
+        {
+          get: () => window.elementSdk.config.text_color || defaultConfig.text_color,
+          set: (value) => {
+            window.elementSdk.config.text_color = value;
+            window.elementSdk.setConfig({ text_color: value });
+          }
+        },
+        {
+          get: () => window.elementSdk.config.primary_button_color || defaultConfig.primary_button_color,
+          set: (value) => {
+            window.elementSdk.config.primary_button_color = value;
+            window.elementSdk.setConfig({ primary_button_color: value });
+          }
+        },
+        {
+          get: () => window.elementSdk.config.accent_color || defaultConfig.accent_color,
+          set: (value) => {
+            window.elementSdk.config.accent_color = value;
+            window.elementSdk.setConfig({ accent_color: value });
+          }
+        }
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => window.elementSdk.config.font_family || defaultConfig.font_family,
+        set: (value) => {
+          window.elementSdk.config.font_family = value;
+          window.elementSdk.setConfig({ font_family: value });
+        }
+      },
+      fontSizeable: {
+        get: () => window.elementSdk.config.font_size || defaultConfig.font_size,
+        set: (value) => {
+          window.elementSdk.config.font_size = value;
+          window.elementSdk.setConfig({ font_size: value });
+        }
+      }
+    };
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange,
+      mapToCapabilities: () => capabilities,
+      mapToEditPanelValues: (config) => new Map([
+        ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+        ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+        ["completion_message", config.completion_message || defaultConfig.completion_message]
+      ])
+    });
+
+    // Initialize
+    currentQuestion = -1;
+    createFloatingCells();
+    render();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b)
+    {var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b6c414dc3456eef',t:'MTc2NzIxMDA5NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
